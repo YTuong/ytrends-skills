@@ -1,8 +1,8 @@
 # ytrends-skills
 
-Claude Code skills for Etsy sellers — market scans, seasonal launch timelines, and launch decisions. Powered by the [ytrends-mcp](https://github.com/YTuong/ytrends-mcp) server.
+Claude Code skills for Etsy sellers — market scans, seasonal launch timelines, and launch decisions. Powered by the [YTrends MCP](https://trends.ytuong.ai/) server.
 
-Claude Code skills cho seller Etsy — quét thị trường, timeline launch mùa vụ, và quyết định launch niche. Dùng dữ liệu từ MCP server [ytrends-mcp](https://github.com/YTuong/ytrends-mcp).
+Claude Code skills cho seller Etsy — quét thị trường, timeline launch mùa vụ, và quyết định launch niche. Dùng dữ liệu từ MCP server [YTrends MCP](https://trends.ytuong.ai/).
 
 ---
 
@@ -22,9 +22,9 @@ Mỗi skill tự nhận diện ngôn ngữ (Anh / Việt) và trả lời cùng 
 
 ## Prerequisites / Điều kiện tiên quyết
 
-These skills call MCP tools provided by the `ytrends-mcp` server, so you must connect that server to Claude Code first.
+These skills call MCP tools provided by the **YTrends MCP** server, so you must connect that server to Claude Code first.
 
-Các skill này gọi MCP tool từ server `ytrends-mcp`, nên bạn cần kết nối server đó vào Claude Code trước.
+Các skill này gọi MCP tool từ server **YTrends MCP**, nên bạn cần kết nối server đó vào Claude Code trước.
 
 **MCP tools used / Tool MCP được dùng:**
 - `ytrends_research_keyword`
@@ -38,12 +38,8 @@ Các skill này gọi MCP tool từ server `ytrends-mcp`, nên bạn cần kết
 **Add the MCP server / Thêm MCP server:**
 
 ```bash
-claude mcp add --transport http ytrends https://mcp.ytrends.ytuong.ai/mcp
+claude mcp add --transport http ytrends https://mcp.trends.ytuong.ai/mcp
 ```
-
-Or use the SSE/Streamable HTTP endpoint of your self-hosted `ytrends-mcp` worker.
-
-Hoặc dùng endpoint SSE/Streamable HTTP của worker `ytrends-mcp` bạn tự host.
 
 ---
 
