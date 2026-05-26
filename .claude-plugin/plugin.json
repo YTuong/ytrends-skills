@@ -1,0 +1,20 @@
+{
+  "name": "ytrends-skills",
+  "version": "0.1.0",
+  "description": "Etsy market research skills for Claude Code, powered by the ytrends-mcp server. Includes whats-hot (weekly market scan), holiday-prep (seasonal launch timeline), and should-i-sell (niche launch decision).",
+  "author": {
+    "name": "YTuong",
+    "url": "https://github.com/YTuong"
+  },
+  "homepage": "https://github.com/YTuong/ytrends-skills",
+  "repository": "https://github.com/YTuong/ytrends-skills",
+  "license": "MIT",
+  "keywords": [
+    "etsy",
+    "ytrends",
+    "claude-code",
+    "skills",
+    "market-research",
+    "mcp"
+  ]
+}
