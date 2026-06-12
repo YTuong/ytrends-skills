@@ -61,11 +61,11 @@ Then categorize **today's date** for each event:
 | If today is between soft and hard deadline | 🟠 **ORANGE** — only relist or optimize existing listings, no brand-new launches |
 | If today is past hard_deadline | 🔴 **RED** — skip this event, plan for next year |
 
-**For Q4 specifically**, also apply the well-known Etsy seller deadlines on top of the rank-lag math:
+**For Q4 events specifically** — events peaking **October–December** (Halloween, Black Friday/Cyber Monday, Christmas) — also apply the well-known Etsy seller deadlines on top of the rank-lag math:
 - **September 15** — high-competition Q4 niches must already be live
 - **October 1** — absolute last date for any Q4 launch
 
-If today crosses these for a Q4 event, emit a deadline alert even if rank-lag math still says GREEN.
+If today crosses these for a Q4 event, emit a deadline alert even if rank-lag math still says GREEN. These two dates apply **only** to Q4 events — for every other event (Mother's Day, Valentine's, Father's Day, etc.) the rank-lag math computed from the trend-calendar peak dates is the source of truth.
 
 ## Step 5: Write the output
 
@@ -90,7 +90,7 @@ Pick exactly one branch below based on the language from Step 0.
 3. <action tied to the next event>
 ```
 
-If any event is RED or past the Sept 15 / Oct 1 Q4 dates:
+If any event is RED, or a Q4 event (peaking Oct–Dec: Halloween, BFCM, Christmas) is past the Sept 15 / Oct 1 dates:
 ```
 ⚠️ **Deadline alert**: <event> is past <reason — e.g. "September 15 high-competition cutoff">. Drop new launches for it; focus on <next event with runway>.
 ```
@@ -119,7 +119,7 @@ If the seller is POD:
 3. <action cho sự kiện tiếp>
 ```
 
-If any event is RED or past Sept 15 / Oct 1:
+If any event is RED, or a Q4 event (peak tháng 10–12: Halloween, BFCM, Christmas) is past Sept 15 / Oct 1:
 ```
 ⚠️ **Cảnh báo deadline**: <sự kiện> đã qua <lý do — vd "deadline 15/9 cho niche cạnh tranh cao">. Bỏ kế hoạch launch mới; tập trung vào <sự kiện tiếp còn runway>.
 ```
@@ -141,5 +141,5 @@ If the seller is POD:
 - **Date everything in ISO** — `YYYY-MM-DD`, US Eastern implied. Even partial dates ("Q4") get expanded to specific calendar dates.
 - **Status emoji is required** — 🟢🟡🟠🔴 give instant scannability for sellers who skim.
 - **Never recommend a launch date inside the 3-week hard-deadline window** — that math is not negotiable.
-- **Q4 hard deadlines win over rank-lag math** — emit the Sept 15 / Oct 1 alert even if rank-lag says GREEN.
+- **Q4 hard deadlines win over rank-lag math — for Q4 events only** — Sept 15 / Oct 1 apply to events peaking Oct–Dec (Halloween, BFCM, Christmas); emit the alert even if rank-lag says GREEN. For non-Q4 events, the rank-lag math from the trend-calendar peak dates is the source of truth.
 - **Peak dates come from the calendar tool**, not from memory — always cite them exactly.

@@ -52,10 +52,14 @@ The numbers below are calibrated to typical Etsy seller norms — treat them as 
 |---|---|---|
 | Opportunity score | 60 or higher | under 40 |
 | Seller concentration | low | high |
-| 30-day momentum | rising 10% or more | dropping 10% or more |
+| 30-day momentum | rising (score above ~55) | dropping (score below ~45) |
 | Listings beating their peers in the last 30 days | 3 or more | zero |
 
-**How to read "Seller concentration"**: the competition tool returns a concentration score from 0 (many small sellers) to 1 (one shop dominates). Treat **below 0.15 as low**, **above 0.25 as high**, in-between as mixed.
+**Sample-size guard**: if the keyword research shows fewer than 30 listings, or `recommended_action` is `insufficient_data`, or `opportunity_grade` is `N`, treat the **Opportunity score signal as missing** — say so explicitly in the verdict. A missing signal never counts toward GO or NO-GO; apply the verdict rules only to the signals you actually have.
+
+**How to read "Seller concentration"**: read the categorical saturation field from the competition tool first — **low = GO range**, **high = NO-GO range**, **moderate = mixed**. Only if the categorical field is unavailable and you have just the numeric `seller_concentration_index`: it is an HHI on a **0–10,000 scale** — **below 1,500 = low** (fragmented, many small sellers), **above 2,500 = high** (concentrated, a few shops dominate), in-between = mixed.
+
+**How to read "30-day momentum"**: use the momentum score from the keyword research (`scores.momentum`). It may be null or absent when there isn't enough recently refreshed data — in that case treat it as a **missing signal** and say so in the verdict; do not infer momentum from anything else. When present: **50 = flat**, **above ~55 = rising**, **below ~45 = dropping**.
 
 **Verdict rules:**
 - **GO** — 3 or 4 signals fall in the GO range
