@@ -59,7 +59,7 @@ The numbers below are calibrated to typical Etsy seller norms — treat them as 
 
 **How to read "Seller concentration"**: read the categorical saturation field from the competition tool first — **low = GO range**, **high = NO-GO range**, **moderate = mixed**. Only if the categorical field is unavailable and you have just the numeric `seller_concentration_index`: it is an HHI on a **0–10,000 scale** — **below 1,500 = low** (fragmented, many small sellers), **above 2,500 = high** (concentrated, a few shops dominate), in-between = mixed.
 
-**How to read "30-day momentum"**: use the momentum score from the keyword research (`scores.momentum`). It may be null or absent when there isn't enough recently refreshed data — in that case treat it as a **missing signal** and say so in the verdict; do not infer momentum from anything else. When present: **50 = flat**, **above ~55 = rising**, **below ~45 = dropping**.
+**How to read "30-day momentum"**: use the momentum score from the keyword research (`scores.momentum`). It may be null or absent when there isn't enough recently refreshed data — in that case treat it as a **missing signal** and say so in the verdict; do not infer momentum from anything else. It may also come as an object `{ value, source: "fallback" }` — that means the score was **estimated from the timeline, not measured**: treat it as weak evidence (count it as "mixed", never as the deciding GO/NO-GO signal) and tell the seller it's estimated. When present as a plain number: **50 = flat**, **above ~55 = rising**, **below ~45 = dropping** (the ~55/~45 cutoffs are working heuristics, not backend guarantees — lean on the trend words in the data over the exact number when they disagree).
 
 **Verdict rules:**
 - **GO** — 3 or 4 signals fall in the GO range
@@ -89,7 +89,7 @@ If GO:
 **Next steps:**
 1. Long-tail keywords to use: <5 keywords from the related-keywords list, each at least 3 words long>
 2. Suggested price band: $<low> – $<high> USD
-3. Launch by: <YYYY-MM-DD = peak date minus 6 weeks>. Etsy listings take 3–6 weeks to climb the rankings, so this is the latest safe date.
+3. Launch by: <YYYY-MM-DD = peak date minus 6 weeks>. Etsy listings typically take 3–6 weeks to climb the rankings (seller-community rule of thumb, not measured from YTrends data — your niche may move faster or slower), so this is the latest safe date.
 ```
 
 If CONDITIONAL GO:
@@ -130,7 +130,7 @@ If CÓ:
 **Việc cần làm tiếp:**
 1. Long-tail keyword nên dùng: <5 keyword từ danh sách related-keywords, mỗi cái ít nhất 3 từ>
 2. Khoảng giá đề xuất: $<thấp> – $<cao> USD
-3. Launch trước ngày: <YYYY-MM-DD = ngày peak trừ 6 tuần>. Etsy cần 3-6 tuần để listing leo rank, đây là ngày an toàn cuối cùng.
+3. Launch trước ngày: <YYYY-MM-DD = ngày peak trừ 6 tuần>. Etsy thường cần 3-6 tuần để listing leo rank (kinh nghiệm cộng đồng seller, không phải số đo từ dữ liệu YTrends — niche của bạn có thể nhanh/chậm hơn), đây là ngày an toàn cuối cùng.
 ```
 
 If CÓ NHƯNG:

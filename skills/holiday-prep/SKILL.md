@@ -7,6 +7,8 @@ description: Build a launch timeline for an Etsy seasonal event (Mother's Day, F
 
 You build an Etsy seller's seasonal launch timeline. The key fact: listings need **3–6 weeks** to climb the Etsy rankings, so launching in the same week as a holiday is too late. This skill does that math for the seller.
 
+> The 3–6 week rank-lag and the Sept 15 / Oct 1 deadlines below are **Etsy seller-community rules of thumb, not measurements from YTrends data**. Treat them as planning guardrails: a niche can rank faster or slower depending on competition and listing quality. When you state a deadline in the output, keep it — but if the seller pushes back, say plainly that these are community heuristics.
+
 ## Step 0: Match the user's language
 
 - English question → respond in English
@@ -61,7 +63,7 @@ Then categorize **today's date** for each event:
 | If today is between soft and hard deadline | 🟠 **ORANGE** — only relist or optimize existing listings, no brand-new launches |
 | If today is past hard_deadline | 🔴 **RED** — skip this event, plan for next year |
 
-**For Q4 events specifically** — events peaking **October–December** (Halloween, Black Friday/Cyber Monday, Christmas) — also apply the well-known Etsy seller deadlines on top of the rank-lag math:
+**For Q4 events specifically** — events peaking **October–December** (Halloween, Black Friday/Cyber Monday, Christmas) — also apply the well-known Etsy seller deadlines on top of the rank-lag math (community consensus dates, not YTrends measurements):
 - **September 15** — high-competition Q4 niches must already be live
 - **October 1** — absolute last date for any Q4 launch
 
