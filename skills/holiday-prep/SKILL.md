@@ -35,20 +35,62 @@ Otherwise, ask in one short message:
 
 ## Step 2: Fetch the calendar
 
-Call `ytrends_trend_calendar` once with the appropriate window:
-- `next_30d` — if the user said "this month" or named a single event in the next 30 days
-- `next_90d` — if the user said "this quarter", "Q4", or named multiple events
-- `full_year` — if the user asked for a 6+ month view
+Call `ytrends_trend_calendar` with the window **and an explicit `min_listings`**. The tool defaults
+that floor to 30, and at 30 both `next_30d` and `next_90d` return **zero events** as of 2026-09-10 —
+so a call that omits it looks like "no seasonal opportunities exist" when it actually means "no tag
+tied to an upcoming event clears the sample floor".
 
-From the result, pick the top 3–5 events by opportunity score (or the specific events the user named).
+- `next_30d` — "this month", or a single event in the next 30 days
+- `next_90d` — "this quarter", "Q4", or multiple events
+- `full_year` — a 6+ month view
+
+Pass `min_listings: 5` on the first call so you can see what is actually there, and read
+`listing_count` / `seller_count` on every row you report.
+
+**The empty result is the expected outcome, not an error.** Say it plainly and stop rather than
+hunting for something to show:
+
+> No tag tied to an event in this window clears the data floor. That does not mean the season is
+> quiet — it means YTrends has not indexed enough listings tied to those events to measure them.
+
+At `min_listings: 5` the next 90 days return roughly three tags with 3–4 sellers each, whose own
+`opportunity_grade` is `N` (not enough data). If that is what you get, report them **as examples
+with their seller counts attached**, and do not build a launch plan on them.
+
+**Drop two kinds of row before you use anything:**
+- rows with **no `peak_date`** — these are aseasonal tags that `full_year` deliberately includes;
+  the Step 4 math needs a peak and cannot run without one
+- rows whose **`peak_date` has already passed** — `full_year` keeps these too and orders everything
+  by opportunity score, so the highest-scoring row is frequently a peak from earlier this year. On
+  2026-09-10 the top `full_year` row was "new year earrings", peaking 2026-01-01, 252 days gone.
+  Feeding it to Step 4 produces a launch date in the previous year and a 🔴 RED verdict for an
+  event that is simply over.
+
+Then pick the top 3–5 remaining events by opportunity score, or the specific events the user named.
 
 ## Step 3: Pull tied opportunities for each event
 
-For each event picked, call `ytrends_scout_opportunities` with the sweet-spot preset, filtered by the event's top 3 tied keywords, limit 5. Run all of these together (one parallel call across events).
+The calendar rows already carry their own tied tags — read those first and only call out for more if
+you need niches the calendar did not name.
 
-This surfaces low-competition rising niches that fit each event.
+When you do call out, use `ytrends_scout_opportunities` with the sweet-spot preset and **one
+`search` term per call** (that tool takes a single substring, not a list of keywords — there is no
+parameter that filters by three tied keywords at once). Run the calls together in parallel, limit 5
+each.
+
+This surfaces low-competition niches that fit each event. It does **not** tell you whether interest
+in them is growing: nothing in the product measures a direction, so describe them by their
+opportunity score, seller count and measured demand, never as "rising".
 
 ## Step 4: Apply the rank-lag math
+
+**Use the server's own date when it gives you one.** Each calendar row may carry
+`recommended_listing_start`, derived from that event's real prep window; prefer it over the
+arithmetic below and say which one you used. Recompute only when the field is absent, and if the
+server's date has already passed, say the run-up is underway rather than quoting a past date as a
+plan.
+
+Only run this math on events whose peak is still ahead (Step 2 dropped the rest).
 
 For each event, compute three dates relative to the peak:
 
@@ -99,7 +141,7 @@ If any event is RED, or a Q4 event (peaking Oct–Dec: Halloween, BFCM, Christma
 
 If the seller is POD:
 ```
-**Volume suggestion**: launch <N> listings/week across the GREEN events to capture rising demand.
+**Volume suggestion**: launch <N> listings/week across the GREEN events, sized to their measured demand and seller counts. Do not write "rising demand" — no field in the product measures a direction.
 ```
 
 ### Vietnamese output

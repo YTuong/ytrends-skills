@@ -10,7 +10,7 @@ Claude Code skills cho seller Etsy — quét thị trường, timeline launch m�
 
 | Skill | English | Tiếng Việt |
 |---|---|---|
-| `whats-hot` | Weekly Etsy market scan — what's rising, cooling, what seasonal events are coming up. Returns 5 bullets + 3 niches to investigate. | Quét thị trường Etsy hàng tuần — niche đang lên/hạ nhiệt, sự kiện mùa vụ sắp tới. Trả 5 bullet + 3 niche đáng đào sâu. |
+| `whats-hot` | Weekly Etsy market scan — which niches draw the most attention, which are crowded, what seasonal events are coming up. Returns 5 bullets + 3 niches to investigate. | Quét thị trường Etsy hàng tuần — ngách nào được chú ý nhiều nhất, ngách nào đông đúc, sự kiện mùa vụ sắp tới. Trả 5 bullet + 3 niche đáng đào sâu. |
 | `holiday-prep` | Build a launch timeline for any Etsy seasonal event with hard-deadline gating and 3–6 week rank-lag math baked in. | Lập timeline launch sự kiện mùa vụ Etsy có sẵn quy tắc deadline cứng và rank-lag 3-6 tuần. |
 | `should-i-sell` | GO / CONDITIONAL GO / NO-GO verdict for a specific niche, with 3 reasons and next steps. | Kết luận CÓ / CÓ NHƯNG / KHÔNG cho 1 niche cụ thể, kèm 3 lý do và việc cần làm tiếp. |
 

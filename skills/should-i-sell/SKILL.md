@@ -39,32 +39,74 @@ Run the following tools all at once (one parallel call), then wait for the resul
 
 - `ytrends_research_keyword` with the niche seed and detailed depth
 - `ytrends_analyze_competition` for the same seed
-- `ytrends_find_hot_listings` for the same seed, limit 5
+- `ytrends_find_hot_listings` for the same seed, limit 5 — **pass the niche as `search`, not
+  `keyword`.** `keyword` is an exact match on a listing's primary tag and returns nothing for most
+  niches ("linen apron" returns 0 rows); `search` is a substring match and returns the neighbouring
+  tags too ("pure linen apron"). Signal 4's ranges are "3 or more" versus "zero", so the parameter
+  choice decides the signal outright. Check the rows before counting them: if they all carry the
+  same `shop_id`, that is one shop doing well, not a niche where several sellers beat their peers —
+  count distinct shops, not listings.
 - `ytrends_find_trending_keywords` for the category, limit 10 — only when the scope is a category, otherwise skip this one
 
 If any of these fails, continue with the rest and mention the missing piece in the verdict.
 
 ## Step 3: Read the signals against this table
 
-The numbers below are calibrated to typical Etsy seller norms — treat them as guidance, not absolute rules. If you can read "good" / "bad" from the signal but the exact threshold is borderline, lean toward the simpler verdict (GO or NO-GO) only when 3 of the 4 signals agree.
+The ranges below are the published quantiles of each signal's own distribution, measured
+2026-09-10 over the 140,160 tags with 30+ listings. They are guidance, not law — but they are
+calibrated, not guessed, so do not silently substitute rounder numbers.
 
 | Signal | GO range | NO-GO range |
 |---|---|---|
-| Opportunity score | 60 or higher | under 40 |
-| Seller concentration | low | high |
-| 30-day momentum | rising (score above ~55) | dropping (score below ~45) |
-| Listings beating their peers in the last 30 days | 3 or more | zero |
+| Opportunity score | 54 or higher | under 38 |
+| Measured demand (share of listings with estimated sales growth) | 30% or higher | under 15% |
+| Seller structure | HHI under 1,500 **and** 50+ sellers | HHI above 2,500 |
+| Listings beating their peers | 3 or more | zero |
 
-**Sample-size guard**: if the keyword research shows fewer than 30 listings, or `recommended_action` is `insufficient_data`, or `opportunity_grade` is `N`, treat the **Opportunity score signal as missing** — say so explicitly in the verdict. A missing signal never counts toward GO or NO-GO; apply the verdict rules only to the signals you actually have.
+**Sample-size guard**: if the keyword research shows fewer than 30 listings, or `recommended_action`
+is `insufficient_data`, or `opportunity_grade` is `N`, treat the **Opportunity score signal as
+missing** — say so explicitly in the verdict.
 
-**How to read "Seller concentration"**: read the categorical saturation field from the competition tool first — **low = GO range**, **high = NO-GO range**, **moderate = mixed**. Only if the categorical field is unavailable and you have just the numeric `seller_concentration_index`: it is an HHI on a **0–10,000 scale** — **below 1,500 = low** (fragmented, many small sellers), **above 2,500 = high** (concentrated, a few shops dominate), in-between = mixed.
+**How to read "Measured demand"**: from `ytrends_research_keyword`, read
+`measured_demand.pct_sold_in_window` together with `measured_demand.n_listings_measured`. On
+`ytrends_find_trending_keywords` rows the same pair is named `pct_sold_in_window` and
+`flow_sample_listings`. Treat the signal as **missing** when the percentage is null or the sample is
+under 30 listings — about 82% of the catalog's tags sit under that floor, so missing is the normal
+case, not an error.
 
-**How to read "30-day momentum"**: use the momentum score from the keyword research (`scores.momentum`). It may be null or absent when there isn't enough recently refreshed data — in that case treat it as a **missing signal** and say so in the verdict; do not infer momentum from anything else. It may also come as an object `{ value, source: "fallback" }` — that means the score was **estimated from the timeline, not measured**: treat it as weak evidence (count it as "mixed", never as the deciding GO/NO-GO signal) and tell the seller it's estimated. When present as a plain number: **50 = flat**, **above ~55 = rising**, **below ~45 = dropping** (the ~55/~45 cutoffs are working heuristics, not backend guarantees). There is no measured trend-direction field: use `scores.momentum` alone, or declare the signal missing. *(Không còn trường chiều hướng nào được đo — chỉ dùng `scores.momentum`, hoặc tuyên bố là thiếu tín hiệu.)*.
+This is the only genuinely measured demand signal the product has, and it is still an **estimate**:
+Etsy publishes no per-listing sales count, so it is derived from each listing's view growth between
+two dated observations, scaled by its conversion rate. Quote the `basis` string verbatim if you cite
+the figure, say "estimated sales growth" and never "sold", and **never convert it into a per-day
+rate** — the interval between observations is real but not measurable, so say "since the previous
+crawl". Read it as the niche's odds, not the seller's: catalog-wide only ~30% of listings show any
+growth, which is why 30% is the GO bar rather than something higher.
 
-**Verdict rules:**
-- **GO** — 3 or 4 signals fall in the GO range
-- **NO-GO** — 3 or 4 signals fall in the NO-GO range
-- **CONDITIONAL GO** — anything in between (mixed signals)
+**How to read "Seller structure"**: two axes, read together, from `ytrends_analyze_competition`.
+`seller_concentration_index` is an HHI on a 0–10,000 scale — **under 1,500** means fragmented (many
+small sellers, room to enter), **above 2,500** means a few shops dominate. `sellers` is the second
+axis: a niche can be perfectly fragmented and still be too small to be worth entering.
+
+**Do not use the categorical `saturation` field as a standalone NO-GO.** Its backend rule is
+`HHI > 2500 OR sellers < 50 -> high`, and the median qualifying tag has only 39 sellers — so
+**61.2%** of all niches are stamped `high`, including every sweet-spot niche
+`ytrends_scout_opportunities` surfaces (those come back with 11–23 sellers). Stamped that way, the
+label means "small", not "concentrated", and treating it as a veto would NO-GO the very niches the
+other skills recommend. Use it only as a tiebreaker, and say which axis drove your read.
+
+**The momentum signal has been removed.** Earlier versions of this skill read a 30-day momentum
+score as the third signal. That signal cannot resolve: it is gated on at least half the dataset
+having been refreshed in the last 14 days, and the dataset reads 3.9% — roughly 13x below the gate —
+so `scores.momentum` comes back null on every call. It also never measured a direction in the first
+place; `momentum_score` ranks current activity level. Do not reintroduce it, do not substitute
+`views_velocity`, `trend_direction` or `gem_trend` for it, and do not infer a direction from
+anything else. Measured demand above replaced it as the third resolvable signal.
+
+**Verdict rules** — count only the signals that actually resolved:
+- **GO** — at least half of your resolved signals, and at least 2 of them, fall in the GO range, and
+  at most one falls in the NO-GO range
+- **NO-GO** — at least half, and at least 2, fall in the NO-GO range, and at most one falls in GO
+- **CONDITIONAL GO** — anything else, including a 2–2 split
 
 ## Step 4: Write the output
 
@@ -97,7 +139,7 @@ If CONDITIONAL GO:
 **Next steps:**
 Fix 2–3 of these before launching:
 1. <e.g. narrow to a more specific sub-niche — name it from the related-keywords list>
-2. <e.g. wait 2–4 weeks for momentum to recover, then re-check>
+2. <e.g. re-check in 2–4 weeks once more of the niche has been re-crawled — say what would have to change, not "wait for momentum", which never resolves>
 3. <e.g. price in a less crowded band — recommend specific dollars>
 ```
 
@@ -138,7 +180,7 @@ If CÓ NHƯNG:
 **Việc cần làm tiếp:**
 Sửa 2-3 điểm này trước khi launch:
 1. <vd: thu hẹp sang sub-niche cụ thể hơn — nêu tên từ danh sách related-keywords>
-2. <vd: chờ 2-4 tuần cho momentum hồi phục rồi check lại>
+2. <vd: kiểm tra lại sau 2-4 tuần khi ngách được crawl lại nhiều hơn — nói rõ điều gì cần thay đổi, đừng viết "chờ momentum hồi phục" vì tín hiệu đó không bao giờ resolve>
 3. <vd: chọn khoảng giá ít cạnh tranh hơn — đề xuất con số cụ thể>
 ```
 
@@ -156,7 +198,7 @@ Muốn tôi chạy /should-i-sell cho 1 trong 2 niche này không?
 
 - **New seller / Seller mới** — trim to verdict + 1 sentence "why" + 1 next step. They need clarity, not nuance. If the verdict is CONDITIONAL GO, collapse it to NO-GO with a 1-line reason — too risky for a beginner.
 - **Scaling seller / Seller đang scale** (default if unknown) — full output as above. If the niche has an upcoming peak in the next 90 days, add a 1-line note from `ytrends_trend_calendar` (e.g. "next peak for this niche: Mother's Day, 8 weeks away").
-- **POD seller** — skip Step 1 entirely (infer scope from the user's first message), keep full output, and add one line about volume: how many listings to launch in this niche to capture the rising demand.
+- **POD seller** — skip Step 1 entirely (infer scope from the user's first message), keep full output, and add one line about volume: how many listings to launch in this niche given its measured demand and seller count. Do not write "rising demand" — nothing in the data supports a direction.
 
 ## Rules
 
