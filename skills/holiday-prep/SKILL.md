@@ -1,6 +1,6 @@
 ---
 name: holiday-prep
-description: Build a launch timeline for an Etsy seasonal event (Mother's Day, Father's Day, Halloween, Black Friday, Christmas, Valentine's, etc.) with hard deadline gating and the 3–6 week rank-lag math baked in. Returns the latest safe launch date for each event plus rising tied niches. Lập timeline launch cho sự kiện mùa vụ Etsy (Mother's Day, Father's Day, Halloween, Black Friday, Christmas, Valentine's, v.v.) có sẵn quy tắc deadline cứng và rank-lag 3-6 tuần. Trả về ngày launch muộn nhất an toàn cho mỗi sự kiện kèm các niche đang lên. Use when the user asks "am I ready for Q4?", "when should I launch for Mother's Day?", "Christmas prep?", "holiday timeline", "Black Friday plan", "tôi đã sẵn sàng Q4 chưa?", "bao giờ nên launch cho lễ X?", "chuẩn bị mùa lễ".
+description: Build a launch timeline for an Etsy seasonal event (Mother's Day, Father's Day, Halloween, Black Friday, Christmas, Valentine's, etc.) with hard deadline gating and the 3–6 week rank-lag math baked in. Returns the latest safe launch date for each event plus the strongest tied niches. Lập timeline launch cho sự kiện mùa vụ Etsy (Mother's Day, Father's Day, Halloween, Black Friday, Christmas, Valentine's, v.v.) có sẵn quy tắc deadline cứng và rank-lag 3-6 tuần. Trả về ngày launch muộn nhất an toàn cho mỗi sự kiện kèm các niche liên quan có chỉ số tốt nhất. Use when the user asks "am I ready for Q4?", "when should I launch for Mother's Day?", "Christmas prep?", "holiday timeline", "Black Friday plan", "tôi đã sẵn sàng Q4 chưa?", "bao giờ nên launch cho lễ X?", "chuẩn bị mùa lễ".
 ---
 
 # Holiday Prep / Chuẩn Bị Mùa Lễ
@@ -35,27 +35,30 @@ Otherwise, ask in one short message:
 
 ## Step 2: Fetch the calendar
 
-Call `ytrends_trend_calendar` with the window **and an explicit `min_listings`**. The tool defaults
-that floor to 30, and at 30 both `next_30d` and `next_90d` return **zero events** as of 2026-09-10 —
-so a call that omits it looks like "no seasonal opportunities exist" when it actually means "no tag
-tied to an upcoming event clears the sample floor".
+Call `ytrends_trend_calendar` with the window and the **default** sample floor (`min_listings` 30).
+On 2026-11-09 that returns 10 events for the next 90 days. Pass `keyword_or_tags` only when the user
+named a niche.
 
 - `next_30d` — "this month", or a single event in the next 30 days
 - `next_90d` — "this quarter", "Q4", or multiple events
 - `full_year` — a 6+ month view
 
-Pass `min_listings: 5` on the first call so you can see what is actually there, and read
-`listing_count` / `seller_count` on every row you report.
+Read `listing_count` / `seller_count` on every row you report. Only if the first call comes back
+empty, retry **once** with `min_listings: 10`: a lower floor surfaces tiny tags with inflated scores
+(at 5, the top row on 2026-11-09 was "christmas hamster", score 93.5).
 
-**The empty result is the expected outcome, not an error.** Say it plainly and stop rather than
+**If the retry is empty too, that is an answer, not an error.** Say it plainly and stop rather than
 hunting for something to show:
 
 > No tag tied to an event in this window clears the data floor. That does not mean the season is
 > quiet — it means YTrends has not indexed enough listings tied to those events to measure them.
 
-At `min_listings: 5` the next 90 days return roughly three tags with 3–4 sellers each, whose own
-`opportunity_grade` is `N` (not enough data). If that is what you get, report them **as examples
-with their seller counts attached**, and do not build a launch plan on them.
+Rows from the lower floor, and any row whose `opportunity_grade` is `N` (not enough data), are
+**examples with their seller counts attached** — do not build a launch plan on them.
+
+**Rows are tags tied to an event, not events.** Group them by `peak_date` and name the event from
+the date (2026-12-25 → Christmas). A row with `date_precision: approximate` peaks on a date that
+moves every year (Easter, Hanukkah, Lunar New Year) — say the date is the server's, for this year.
 
 **Drop two kinds of row before you use anything:**
 - rows with **no `peak_date`** — these are aseasonal tags that `full_year` deliberately includes;
@@ -73,10 +76,10 @@ Then pick the top 3–5 remaining events by opportunity score, or the specific e
 The calendar rows already carry their own tied tags — read those first and only call out for more if
 you need niches the calendar did not name.
 
-When you do call out, use `ytrends_scout_opportunities` with the sweet-spot preset and **one
-`search` term per call** (that tool takes a single substring, not a list of keywords — there is no
-parameter that filters by three tied keywords at once). Run the calls together in parallel, limit 5
-each.
+When you do call out, use `ytrends_scout_opportunities` with its defaults (they are the sweet-spot
+filter; there is no preset argument) and **one `search` term per call** (that tool takes a single
+substring, not a list of keywords — there is no parameter that filters by three tied keywords at
+once). Run the calls together in parallel, limit 5 each, one per event at most.
 
 This surfaces low-competition niches that fit each event. It does **not** tell you whether interest
 in them is growing: nothing in the product measures a direction, so describe them by their
@@ -85,8 +88,9 @@ opportunity score, seller count and measured demand, never as "rising".
 ## Step 4: Apply the rank-lag math
 
 **Use the server's own date when it gives you one.** Each calendar row may carry
-`recommended_listing_start`, derived from that event's real prep window; prefer it over the
-arithmetic below and say which one you used. Recompute only when the field is absent, and if the
+`recommended_listing_start`, derived from that event's real prep window (`prep_window_days`, e.g.
+10 weeks for Christmas); prefer it over the arithmetic below, use it as the table's "Launch by", and
+say which one you used. Recompute only when the field is absent, and if the
 server's date has already passed, say the run-up is underway rather than quoting a past date as a
 plan.
 
@@ -124,9 +128,9 @@ Pick exactly one branch below based on the language from Step 0.
 
 | Event | Peak date | Launch by | Status | Top tied niches |
 |---|---|---|---|---|
-| <event> | <YYYY-MM-DD> | <YYYY-MM-DD = peak − 6 weeks> | 🟢/🟡/🟠/🔴 | <3 tied niches, comma-separated> |
-| <event> | <YYYY-MM-DD> | <YYYY-MM-DD = peak − 6 weeks> | 🟢/🟡/🟠/🔴 | <3 tied niches> |
-| <event> | <YYYY-MM-DD> | <YYYY-MM-DD = peak − 6 weeks> | 🟢/🟡/🟠/🔴 | <3 tied niches> |
+| <event> | <YYYY-MM-DD> | <YYYY-MM-DD = recommended_listing_start, else peak − 6 weeks> | 🟢/🟡/🟠/🔴 | <3 tied niches, comma-separated> |
+| <event> | <YYYY-MM-DD> | <YYYY-MM-DD = recommended_listing_start, else peak − 6 weeks> | 🟢/🟡/🟠/🔴 | <3 tied niches> |
+| <event> | <YYYY-MM-DD> | <YYYY-MM-DD = recommended_listing_start, else peak − 6 weeks> | 🟢/🟡/🟠/🔴 | <3 tied niches> |
 
 **What to do this week:**
 1. <action tied to the highest-priority GREEN or YELLOW event>
@@ -153,9 +157,9 @@ If the seller is POD:
 
 | Sự kiện | Ngày peak | Launch trước | Tình trạng | Niche tied đáng quan tâm |
 |---|---|---|---|---|
-| <sự kiện> | <YYYY-MM-DD> | <YYYY-MM-DD = peak − 6 tuần> | 🟢/🟡/🟠/🔴 | <3 niche, ngăn cách bởi dấu phẩy> |
-| <sự kiện> | <YYYY-MM-DD> | <YYYY-MM-DD = peak − 6 tuần> | 🟢/🟡/🟠/🔴 | <3 niche> |
-| <sự kiện> | <YYYY-MM-DD> | <YYYY-MM-DD = peak − 6 tuần> | 🟢/🟡/🟠/🔴 | <3 niche> |
+| <sự kiện> | <YYYY-MM-DD> | <YYYY-MM-DD = recommended_listing_start, nếu không có thì peak − 6 tuần> | 🟢/🟡/🟠/🔴 | <3 niche, ngăn cách bởi dấu phẩy> |
+| <sự kiện> | <YYYY-MM-DD> | <YYYY-MM-DD = recommended_listing_start, nếu không có thì peak − 6 tuần> | 🟢/🟡/🟠/🔴 | <3 niche> |
+| <sự kiện> | <YYYY-MM-DD> | <YYYY-MM-DD = recommended_listing_start, nếu không có thì peak − 6 tuần> | 🟢/🟡/🟠/🔴 | <3 niche> |
 
 **Việc cần làm tuần này:**
 1. <action cho sự kiện ưu tiên cao nhất GREEN hoặc YELLOW>
@@ -170,7 +174,7 @@ If any event is RED, or a Q4 event (peak tháng 10–12: Halloween, BFCM, Christ
 
 If the seller is POD:
 ```
-**Đề xuất volume**: launch <N> listings/tuần cho các sự kiện GREEN để bắt cầu đang lên.
+**Đề xuất volume**: launch <N> listing/tuần cho các sự kiện GREEN, theo measured demand và số seller của chúng. Đừng viết "nhu cầu đang tăng" — không trường nào trong sản phẩm đo được chiều hướng.
 ```
 
 ## Step 6: Adjust for the seller's experience level
@@ -183,7 +187,11 @@ If the seller is POD:
 
 - **`views_velocity` / `avg_views_velocity` is not a trend.** It compares a listing's 24h views against its own lifetime daily average inside a single snapshot — there is no second observation in it, so it cannot say rising or falling. Never call a niche rising, cooling, or fading from it, and never re-derive a direction from any other field. If a payload still carries `trend_direction`, `gem_trend`, or a rising/stable/fading word, ignore it: as of 2026-09 the backend no longer measures one and returns `insufficient_data` or nothing. Say the signal is missing instead. *(`views_velocity` / `avg_views_velocity` không phải xu hướng — nó so lượt xem 24h với trung bình trọn đời của chính listing đó trong cùng một lần chụp, không có quan sát thứ hai nên không thể nói tăng hay giảm. Đừng suy ra chiều hướng từ nó hay từ bất kỳ trường nào khác; nếu payload còn `trend_direction` hay `gem_trend`, bỏ qua. Hãy nói là thiếu tín hiệu.)*
 
-- **Use seller words** — listing, niche, tags, shop, rank, peak, launch, runway, deadline, season.
+- **Keyword rank is not demand.** Ignore `rank`, `tier` and `rank_change_*` on any row: the ranking tracks how recently listings were re-crawled more than demand and moves hundreds of places a day even on identical data. *(Bỏ qua `rank`, `tier`, `rank_change_*`: thứ hạng keyword phản ánh độ mới của dữ liệu hơn là nhu cầu và nhảy hàng trăm bậc mỗi ngày dù dữ liệu không đổi.)*
+
+- **Fewest calls that answer the question** — one calendar call (two only on an empty first result) plus at most one `ytrends_scout_opportunities` call per event; the server limits calls per minute and per day. On "too many requests", stop and give what you have instead of retrying in a loop.
+
+- **Use seller words** — listing, niche, tags, shop, peak, launch, runway, deadline, season.
 - **Date everything in ISO** — `YYYY-MM-DD`, US Eastern implied. Even partial dates ("Q4") get expanded to specific calendar dates.
 - **Status emoji is required** — 🟢🟡🟠🔴 give instant scannability for sellers who skim.
 - **Never recommend a launch date inside the 3-week hard-deadline window** — that math is not negotiable.

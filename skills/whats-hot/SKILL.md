@@ -5,7 +5,7 @@ description: Weekly Etsy market scan — which niches are drawing the most atten
 
 # What's Hot? / Có Gì Hot?
 
-You give an Etsy seller a 60-second briefing on the week's market movements. Tight, scannable, action-oriented.
+You give an Etsy seller a 60-second briefing on where the market stands this week. Tight, scannable, action-oriented. It is a snapshot, not a trend report: nothing in the data measures a direction.
 
 ## Step 0: Match the user's language
 
@@ -35,28 +35,39 @@ Only ask if they hinted at a scope:
 
 Run these tools all at once (one parallel call) and wait for results:
 
-- `ytrends_scout_opportunities` with the sweet-spot preset, limit 10 — low-competition,
-  high-conversion niches. **Not "rising"**: this tool ranks current standing, not direction.
+- `ytrends_scout_opportunities` with its **defaults** and `limit: 10` — low-competition,
+  high-conversion niches. The defaults *are* the sweet-spot filter (opportunity 50+, momentum 40+,
+  competition medium or lower, 30+ listings); there is no "preset" argument to pass. Its rows give
+  their size as `listings` and `sellers`. **Not "rising"**: this tool ranks current standing, not
+  direction — ignore the `trend_direction` its rows still carry.
 - `ytrends_find_trending_keywords` with limit 10 — the keywords drawing the most attention right
   now, and the one place a **measured demand** figure comes back on a list: read
   `pct_sold_in_window` together with `flow_sample_listings` on each row. Treat the percentage as
   missing when it is null or the sample is under 30 listings, which is the normal case for most
   tags. It is an estimate derived from view growth times conversion — say "estimated sales growth",
   never "sold", and never state it as a per-day rate.
-- `ytrends_browse_rankings` for movers in the 7-day window, direction up, limit 10 — biggest keyword rank gainers this week
-- `ytrends_trend_calendar` for the next 30 days, **with `min_listings: 5`** — upcoming seasonal
-  events. The tool's default floor is 30 and at that floor the next 30 and 90 days both return
-  **zero events** as of 2026-09-10, which reads as "nothing seasonal is coming" when it means
-  "nothing tied to an upcoming event clears the sample floor". Drop rows with no `peak_date` and
-  rows whose peak has already passed before using any of them.
+- `ytrends_trend_calendar` with `window: "next_30d"` and the **default** sample floor — upcoming
+  seasonal peaks. With the default floor (30 listings) it returns events again (10 for the next 90
+  days on 2026-11-09). Only if it comes back empty, retry once with `min_listings: 10` and caveat
+  those rows as thin: a lower floor surfaces tiny tags with inflated scores (at 5, the top row was
+  "christmas hamster", score 93.5). Drop rows with no `peak_date` and rows whose peak has already
+  passed. When a row's `recommended_listing_start` has passed, the run-up is underway — call it a
+  late entry, not a plan.
 
-Add `ytrends_browse_rankings` with kind=new, last 7 days, limit 5 — only if the user specifically asked about brand-new keywords.
+**Do not use `ytrends_browse_rankings`** (movers or new keywords) as market news. Keyword rank tracks
+how recently listings were re-crawled more than demand, moves hundreds of places a day even on
+identical data, and the product itself stopped showing it in 2026-09. A "biggest rank gainer" is not
+a market movement.
+
+If a call fails, build the briefing from the others and say what is missing. If the server answers
+"too many requests" (it limits calls per minute and per day), do not retry in a loop — send what you
+have or ask the user to try again in a minute.
 
 **Sample-size floor — apply before anything reaches a bullet.** These results are presented to the
 seller as market news, so a tag measured over a handful of listings must not read like one measured
-over thousands. Drop or explicitly caveat any row with fewer than 30 listings, and attach
-`seller_count` to every niche you name. A tag with 3 sellers is one shop's vocabulary, not a market
-movement — and if several of your candidate rows share an identical listing and seller count, they
+over thousands. Drop or explicitly caveat any row with fewer than 30 listings, and attach the
+seller count (`seller_count`, or `sellers` on scout rows) to every niche you name. A tag with 3
+sellers is one shop's vocabulary, not a market movement — and if several of your candidate rows share an identical listing and seller count, they
 are the same listings tagged several ways: report them as one opportunity, not several.
 
 ## Step 3: Pick the 5 most actionable signals
@@ -69,7 +80,7 @@ Across all results, pick the 5 best signals to surface this week. Rank by:
 
 Each bullet must:
 - Lead with the niche/keyword name (not a metric)
-- Include one specific number (% momentum, rank change, days to peak)
+- Include one specific number (opportunity score, measured demand with its sample, seller count, or days to peak — never a rank change)
 - End with a 3-word "why it matters" tag
 
 ## Step 4: Write the output
@@ -128,7 +139,9 @@ Pick exactly one branch below based on the language from Step 0.
 
 - **`views_velocity` / `avg_views_velocity` is not a trend.** It compares a listing's 24h views against its own lifetime daily average inside a single snapshot — there is no second observation in it, so it cannot say rising or falling. Never call a niche rising, cooling, or fading from it, and never re-derive a direction from any other field. If a payload still carries `trend_direction`, `gem_trend`, or a rising/stable/fading word, ignore it: as of 2026-09 the backend no longer measures one and returns `insufficient_data` or nothing. Say the signal is missing instead. *(`views_velocity` / `avg_views_velocity` không phải xu hướng — nó so lượt xem 24h với trung bình trọn đời của chính listing đó trong cùng một lần chụp, không có quan sát thứ hai nên không thể nói tăng hay giảm. Đừng suy ra chiều hướng từ nó hay từ bất kỳ trường nào khác; nếu payload còn `trend_direction` hay `gem_trend`, bỏ qua. Hãy nói là thiếu tín hiệu.)*
 
-- **Use seller words** — niche, listing, tags, shop, rank, hot, trending, peers, sell-through.
+- **Keyword rank is not demand.** Ignore `rank`, `tier` and `rank_change_*` on any row (trending rows carry them): the ranking tracks how recently listings were re-crawled more than demand and moves hundreds of places a day even on identical data. *(Bỏ qua `rank`, `tier`, `rank_change_*`: thứ hạng keyword phản ánh độ mới của dữ liệu hơn là nhu cầu và nhảy hàng trăm bậc mỗi ngày dù dữ liệu không đổi.)*
+
+- **Use seller words** — niche, listing, tags, shop, hot, trending, peers, sell-through.
 - **Date the heading** — every output starts with the ISO date so the briefing is dateable when shared.
 - **One number per bullet** — every signal cites a specific number, no vague "trending up".
 - **Briefing, not a report** — if a bullet runs past one line, trim it.

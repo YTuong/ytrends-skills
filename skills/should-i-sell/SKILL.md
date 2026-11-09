@@ -35,52 +35,76 @@ Otherwise, ask the user in one short message:
 
 ## Step 2: Look up the niche
 
-Run the following tools all at once (one parallel call), then wait for the results before continuing:
+Make these calls in one parallel batch, then wait for all of them:
 
-- `ytrends_research_keyword` with the niche seed and detailed depth
-- `ytrends_analyze_competition` for the same seed
-- `ytrends_find_hot_listings` for the same seed, limit 5 — **pass the niche as `search`, not
+- `ytrends_research_keyword` — `keyword: <niche>`, `response_format: "detailed"`. Only the detailed
+  form returns the related long-tail keywords and top listings the next steps need.
+- `ytrends_analyze_competition` — `seed: <niche>`, `seed_type: "keyword"`.
+- `ytrends_find_hot_listings` — `search: <niche>`, `limit: 20`. **Pass the niche as `search`, not
   `keyword`.** `keyword` is an exact match on a listing's primary tag and returns nothing for most
-  niches ("linen apron" returns 0 rows); `search` is a substring match and returns the neighbouring
-  tags too ("pure linen apron"). Signal 4's ranges are "3 or more" versus "zero", so the parameter
-  choice decides the signal outright. Check the rows before counting them: if they all carry the
-  same `shop_id`, that is one shop doing well, not a niche where several sellers beat their peers —
-  count distinct shops, not listings.
-- `ytrends_find_trending_keywords` for the category, limit 10 — only when the scope is a category, otherwise skip this one
+  niches; `search` is a substring match that also catches the neighbouring tags ("pure linen
+  apron"). Read `data.total` (hot listings matched) and count the **distinct `shop_id`s** among the
+  rows: several hot listings from one shop are one shop doing well, not a niche where several sellers
+  beat their peers.
+- Only when the scope is a **category** rather than a keyword: `ytrends_scout_opportunities` with
+  `category_name: <category>` and `limit: 10`, to see its strongest sub-niches.
+  `ytrends_find_trending_keywords` has no category filter, so do not use it for this. Base the
+  verdict on the keyword the user named or, if they named only a category, on its top sub-niche from
+  that list — and say which.
 
-If any of these fails, continue with the rest and mention the missing piece in the verdict.
+If a call fails, continue with the others and name the missing piece in the verdict. If the server
+answers "too many requests" (it limits calls per minute and per day), do not retry in a loop: give
+the verdict from what you have, or ask the user to try again in a minute.
 
 ## Step 3: Read the signals against this table
 
-The ranges below are the published quantiles of each signal's own distribution, measured
-2026-09-10 over the 140,160 tags with 30+ listings. They are guidance, not law — but they are
-calibrated, not guessed, so do not silently substitute rounder numbers.
+The ranges below are measured quantiles of each signal's own distribution, each with its date:
+opportunity score and seller structure over the 140,160 tags with 30+ listings on 2026-09-10,
+measured demand on 2026-11-08, hot listings on 2026-11-09 (the sections below give the numbers).
+They are guidance, not law — but they are calibrated, not guessed, so do not silently substitute
+rounder numbers.
 
 | Signal | GO range | NO-GO range |
 |---|---|---|
 | Opportunity score | 54 or higher | under 38 |
-| Measured demand (share of listings with estimated sales growth) | 30% or higher | under 15% |
+| Measured demand (share of measured listings with estimated sales growth) | 52% or higher | under 25% |
 | Seller structure | HHI under 1,500 **and** 50+ sellers | HHI above 2,500 |
-| Listings beating their peers | 3 or more | zero |
+| Hot listings from different shops | 2 or more (5 or more on the older server, see below) | none — this signal never says NO-GO |
 
 **Sample-size guard**: if the keyword research shows fewer than 30 listings, or `recommended_action`
 is `insufficient_data`, or `opportunity_grade` is `N`, treat the **Opportunity score signal as
 missing** — say so explicitly in the verdict.
 
 **How to read "Measured demand"**: from `ytrends_research_keyword`, read
-`measured_demand.pct_sold_in_window` together with `measured_demand.n_listings_measured`. On
-`ytrends_find_trending_keywords` rows the same pair is named `pct_sold_in_window` and
-`flow_sample_listings`. Treat the signal as **missing** when the percentage is null or the sample is
-under 30 listings — about 82% of the catalog's tags sit under that floor, so missing is the normal
-case, not an error.
+`measured_demand.pct_sold_in_window` together with `measured_demand.n_listings_measured`. Treat
+the signal as **missing** when the percentage is null or the sample is under 30 listings — about
+83% of the catalog's tags sit under that floor (2026-11-08), so missing is the normal case, not an
+error.
 
 This is the only genuinely measured demand signal the product has, and it is still an **estimate**:
 Etsy publishes no per-listing sales count, so it is derived from each listing's view growth between
 two dated observations, scaled by its conversion rate. Quote the `basis` string verbatim if you cite
 the figure, say "estimated sales growth" and never "sold", and **never convert it into a per-day
 rate** — the interval between observations is real but not measurable, so say "since the previous
-crawl". Read it as the niche's odds, not the seller's: catalog-wide only ~30% of listings show any
-growth, which is why 30% is the GO bar rather than something higher.
+crawl". Read it as the niche's odds, not the seller's. On 2026-11-08, over the 124,945 tags with 30+
+measured listings, the median niche showed growth on 41.4% of them (bottom 15%: under 25.0%; top
+quarter: 52.0% or more). The old 30% bar was cleared by 76.7% of measured niches, so it no longer
+separated anything — the GO bar is now the top quarter and the NO-GO bar the bottom 15%.
+
+**How to read "Hot listings from different shops"**: since 2026-11-09 a listing counts as hot only
+when it clearly beats its own niche (the most specific tag with 30+ listings) on a real counter —
+conversion or favourite rate at least 3x the niche's and in the top 10% of all listings, both at
+least 2x, or a listing at most 30 days old drawing 9.75+ views a day that converts at least as well
+as its niche — and has 300+ lifetime views. That is 109,377 listings, 2.9% of the catalogue.
+Measured over 1,360 sampled tags with 30+ listings: 51.8% have no hot listing at all, 26.3% have
+hot listings from one shop, 11.0% from two, 10.8% from three or more. So **2 or more different shops
+is GO** (the top ~22% of niches), and anything less is **no read**: do not count the signal either
+way, because having no hot listing is the normal case, not evidence against the niche.
+
+*Older server:* until the YTrends server moves to its new version, "hot" was looser (20% of the
+catalogue; half of all niches had hot listings from 3+ shops). Tell them apart by the rows: the new
+server's hot rows carry `niche_listings`. When they do not, require **5 or more** different shops for
+GO (the top ~29% of niches under the old definition) and treat fewer as no read.
 
 **How to read "Seller structure"**: two axes, read together, from `ytrends_analyze_competition`.
 `seller_concentration_index` is an HHI on a 0–10,000 scale — **under 1,500** means fragmented (many
@@ -102,7 +126,8 @@ place; `momentum_score` ranks current activity level. Do not reintroduce it, do 
 `views_velocity`, `trend_direction` or `gem_trend` for it, and do not infer a direction from
 anything else. Measured demand above replaced it as the third resolvable signal.
 
-**Verdict rules** — count only the signals that actually resolved:
+**Verdict rules** — count only the signals that actually resolved (a missing signal, or a hot-listing
+count under the GO bar, does not count):
 - **GO** — at least half of your resolved signals, and at least 2 of them, fall in the GO range, and
   at most one falls in the NO-GO range
 - **NO-GO** — at least half, and at least 2, fall in the NO-GO range, and at most one falls in GO
@@ -197,14 +222,18 @@ Muốn tôi chạy /should-i-sell cho 1 trong 2 niche này không?
 ## Step 5: Adjust for the seller's experience level
 
 - **New seller / Seller mới** — trim to verdict + 1 sentence "why" + 1 next step. They need clarity, not nuance. If the verdict is CONDITIONAL GO, collapse it to NO-GO with a 1-line reason — too risky for a beginner.
-- **Scaling seller / Seller đang scale** (default if unknown) — full output as above. If the niche has an upcoming peak in the next 90 days, add a 1-line note from `ytrends_trend_calendar` (e.g. "next peak for this niche: Mother's Day, 8 weeks away").
+- **Scaling seller / Seller đang scale** (default if unknown) — full output as above. If the niche has an upcoming peak in the next 90 days, add a 1-line note from one extra call, `ytrends_trend_calendar` with `keyword_or_tags: <niche>` and `window: "next_90d"` (e.g. "next peak for this niche: Mother's Day, 8 weeks away").
 - **POD seller** — skip Step 1 entirely (infer scope from the user's first message), keep full output, and add one line about volume: how many listings to launch in this niche given its measured demand and seller count. Do not write "rising demand" — nothing in the data supports a direction.
 
 ## Rules
 
 - **`views_velocity` / `avg_views_velocity` is not a trend.** It compares a listing's 24h views against its own lifetime daily average inside a single snapshot — there is no second observation in it, so it cannot say rising or falling. Never call a niche rising, cooling, or fading from it, and never re-derive a direction from any other field. If a payload still carries `trend_direction`, `gem_trend`, or a rising/stable/fading word, ignore it: as of 2026-09 the backend no longer measures one and returns `insufficient_data` or nothing. Say the signal is missing instead. *(`views_velocity` / `avg_views_velocity` không phải xu hướng — nó so lượt xem 24h với trung bình trọn đời của chính listing đó trong cùng một lần chụp, không có quan sát thứ hai nên không thể nói tăng hay giảm. Đừng suy ra chiều hướng từ nó hay từ bất kỳ trường nào khác; nếu payload còn `trend_direction` hay `gem_trend`, bỏ qua. Hãy nói là thiếu tín hiệu.)*
 
-- **Speak the seller's language** — niche, listing, tags, shop, rank, price band, sell-through, conversion, peers.
+- **Keyword rank is not demand.** Ignore `rank`, `tier` and `rank_change_*` on any row: the ranking tracks how recently listings were re-crawled more than demand, moves hundreds of places a day even on identical data, and the product itself no longer shows it. *(Bỏ qua `rank`, `tier`, `rank_change_*`: thứ hạng keyword phản ánh độ mới của dữ liệu hơn là nhu cầu, nhảy hàng trăm bậc mỗi ngày dù dữ liệu không đổi, và chính sản phẩm đã ẩn nó.)*
+
+- **Prices from the niche, not from one listing** — base the suggested price band on the keyword's price range / best-price band from `ytrends_research_keyword`, never on a single listing: a few listings carry placeholder prices (a $9,000 pack of cardstock).
+
+- **Speak the seller's language** — niche, listing, tags, shop, price band, sell-through, conversion, peers.
 - **Verdict first** — your final message always opens with the verdict line. Never lead with raw numbers or research methodology.
 - **One number per reason** — every bullet in "Why" must cite one specific number from Step 2. No vague "trending up".
 - **No disclaimers** — don't add "the decision is yours" or "do your own research". The user asked for a recommendation; give one.
