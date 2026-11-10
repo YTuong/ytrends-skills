@@ -81,6 +81,14 @@ Hoặc gọi trực tiếp bằng slash command: `/whats-hot`, `/should-i-sell`,
 
 ---
 
+## What's new in 0.2.1 / Có gì mới trong 0.2.1
+
+- All three — when the server refuses a call (`fair_use_limited` or `rate_limited`), they pass on what its message says, including when calls are possible again, instead of "try again in a minute": the server's free research allowance now refills continuously over 24 hours.
+
+Tiếng Việt:
+
+- Cả ba skill — khi server từ chối một lần gọi (`fair_use_limited` hoặc `rate_limited`), skill chuyển lại đúng nội dung thông báo, kể cả khi nào gọi tiếp được, thay vì "thử lại sau một phút": hạn mức nghiên cứu miễn phí của server giờ hồi dần liên tục trong 24 giờ.
+
 ## What's new in 0.2.0 / Có gì mới trong 0.2.0
 
 - **should-i-sell** — re-calibrated against today's data:

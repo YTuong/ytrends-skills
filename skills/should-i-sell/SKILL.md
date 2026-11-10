@@ -52,9 +52,10 @@ Make these calls in one parallel batch, then wait for all of them:
   verdict on the keyword the user named or, if they named only a category, on its top sub-niche from
   that list — and say which.
 
-If a call fails, continue with the others and name the missing piece in the verdict. If the server
-answers "too many requests" (it limits calls per minute and per day), do not retry in a loop: give
-the verdict from what you have, or ask the user to try again in a minute.
+If a call fails, continue with the others and name the missing piece in the verdict. If a tool
+answers `fair_use_limited` or `rate_limited`, do not retry in a loop: give the verdict from what you
+have, and tell the user what the message says, including when calls are possible again (the server's
+free research allowance refills continuously over 24 hours).
 
 ## Step 3: Read the signals against this table
 

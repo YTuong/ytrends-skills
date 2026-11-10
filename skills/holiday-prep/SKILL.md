@@ -189,7 +189,7 @@ If the seller is POD:
 
 - **Keyword rank is not demand.** Ignore `rank`, `tier` and `rank_change_*` on any row: the ranking tracks how recently listings were re-crawled more than demand and moves hundreds of places a day even on identical data. *(Bỏ qua `rank`, `tier`, `rank_change_*`: thứ hạng keyword phản ánh độ mới của dữ liệu hơn là nhu cầu và nhảy hàng trăm bậc mỗi ngày dù dữ liệu không đổi.)*
 
-- **Fewest calls that answer the question** — one calendar call (two only on an empty first result) plus at most one `ytrends_scout_opportunities` call per event; the server limits calls per minute and per day. On "too many requests", stop and give what you have instead of retrying in a loop.
+- **Fewest calls that answer the question** — one calendar call (two only on an empty first result) plus at most one `ytrends_scout_opportunities` call per event; the server's free research allowance refills over 24 hours, and a heavy search such as scouting costs more of it. On `fair_use_limited` or `rate_limited`, stop and give what you have, with when calls are possible again, instead of retrying in a loop.
 
 - **Use seller words** — listing, niche, tags, shop, peak, launch, runway, deadline, season.
 - **Date everything in ISO** — `YYYY-MM-DD`, US Eastern implied. Even partial dates ("Q4") get expanded to specific calendar dates.

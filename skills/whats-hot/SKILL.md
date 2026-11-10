@@ -59,9 +59,10 @@ how recently listings were re-crawled more than demand, moves hundreds of places
 identical data, and the product itself stopped showing it in 2026-09. A "biggest rank gainer" is not
 a market movement.
 
-If a call fails, build the briefing from the others and say what is missing. If the server answers
-"too many requests" (it limits calls per minute and per day), do not retry in a loop — send what you
-have or ask the user to try again in a minute.
+If a call fails, build the briefing from the others and say what is missing. If a tool answers
+`fair_use_limited` or `rate_limited`, do not retry in a loop — send what you have and tell the user
+what the message says, including when calls are possible again (the server's free research allowance
+refills continuously over 24 hours).
 
 **Sample-size floor — apply before anything reaches a bullet.** These results are presented to the
 seller as market news, so a tag measured over a handful of listings must not read like one measured
